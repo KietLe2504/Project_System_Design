@@ -1,0 +1,728 @@
+% Chèn với \input{chapters-5-7} trong lớp report hoặc book (tương tự chapter-4-design.tex).
+% Tự động chuyển đổi từ chapter-5-implementation.md, chapter-6-testing.md, chapter-7-conclusion.md bằng pandoc.
+\hypertarget{thux1ef1c-hiux1ec7n-vuxe0-triux1ec3n-khai}{%
+\chapter{Thực hiện và triển
+khai}\label{thux1ef1c-hiux1ec7n-vuxe0-triux1ec3n-khai}}
+
+\textbf{Phiên bản:} v0.2 --- 2026-11-29\\
+\textbf{Trạng thái:} Draft --- mô tả cấu trúc mã nguồn và môi trường
+triển khai tại \texttt{member-4/source-code/}.
+
+\hypertarget{cux1ea5u-truxfac-muxe3-nguux1ed3n-vuxe0-thuxe0nh-phux1ea7n-triux1ec3n-khai}{%
+\section{Cấu trúc mã nguồn và thành phần triển
+khai}\label{cux1ea5u-truxfac-muxe3-nguux1ed3n-vuxe0-thuxe0nh-phux1ea7n-triux1ec3n-khai}}
+
+\hypertarget{cuxe2y-thux1b0-mux1ee5c-muxe3-nguux1ed3n-chuxednh}{%
+\subsection{Cây thư mục mã nguồn
+chính}\label{cuxe2y-thux1b0-mux1ee5c-muxe3-nguux1ed3n-chuxednh}}
+
+Thư mục mã nguồn triển khai \texttt{member-4/source-code/} được tổ chức
+theo cấu trúc sau:
+
+\begin{verbatim}
+member-4/source-code/
+├── package.json                 # Metadata dự án, script chạy/kiểm tra, phụ thuộc frontend & Playwright
+├── Dockerfile                   # Cấu hình đóng gói container Node 24 (chưa triển khai thực tế lên cloud)
+├── .github/workflows/ci.yml     # Pipeline CI kiểm tra cú pháp, test, browser smoke và build Docker
+├── docs/đề.txt                  # Bản đề bài được đồng bộ với đặc tả Thành viên 1–3
+├── server/
+│   ├── index.js                 # Điểm khởi động HTTP server (mặc định 127.0.0.1:4173)
+│   ├── app.js                   # Router HTTP API, phục vụ tệp tĩnh và xử lý nghiệp vụ/giao dịch SQLite
+│   ├── db.js                    # Khởi tạo SQLite, băm PBKDF2, migration cột/chỉ mục và dữ liệu mẫu
+│   ├── pricing.js               # Đọc chính sách giá từ pricing_policies và tính phí lượt thuê
+│   └── reset-db.js              # Tiện ích tái tạo CSDL SQLite cục bộ
+├── public/
+│   ├── index.html               # Trang vỏ SPA
+│   ├── app.js                   # Giao diện web responsive: Khách hàng, Nhân viên/Admin và /gd
+│   ├── scene.js                 # Cảnh quan 3D minh họa bãi xe bằng Three.js
+│   └── styles.css               # Hệ thống giao diện & responsive layout
+├── test/
+│   └── app.test.js              # 24 ca kiểm thử đơn vị/tích hợp cho hệ thống
+└── scripts/
+    ├── ui-smoke.js              # Kiểm tra giao diện bằng Playwright
+    ├── uc-flow-smoke.js         # Kiểm tra luồng nghiệp vụ bằng Playwright
+    ├── capture-uc001-screenshots.js
+    └── render-tech-stack-diagram.js
+\end{verbatim}
+
+\hypertarget{uxe1nh-xux1ea1-cux1ea5u-truxfac-muxe3-vux1edbi-kiux1ebfn-truxfac-logic-chux1b0ux1a1ng-411}{%
+\subsection{Ánh xạ cấu trúc mã với kiến trúc logic (Chương
+4.1.1)}\label{uxe1nh-xux1ea1-cux1ea5u-truxfac-muxe3-vux1edbi-kiux1ebfn-truxfac-logic-chux1b0ux1a1ng-411}}
+
+Thiết kế mục tiêu ở Chương 4.1.1 mô tả 5 thành phần nghiệp vụ
+(\texttt{AccountService}, \texttt{FleetService}, \texttt{RentalService},
+\texttt{PricingService}, \texttt{ReportingService}) cùng tầng
+Repository. Theo phương án chỉnh sửa tối thiểu, \texttt{server/app.js}
+giữ cấu trúc tập trung router + xử lý nghiệp vụ và
+\texttt{server/pricing.js} tách riêng tính phí; ánh xạ trách nhiệm cụ
+thể như sau:
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+Thành phần kiến trúc (Chương 4.1.1) & Tệp thực tế & Các hàm tương ứng \\
+\midrule
+\endhead
+Giao diện Khách hàng (\texttt{CustomerWeb}) & \texttt{public/app.js},
+\texttt{public/index.html}, \texttt{public/scene.js},
+\texttt{public/styles.css} & Đăng ký/đăng nhập, cập nhật hồ sơ
+(\texttt{\#profile-form}), khai báo cư dân, tìm bãi/xe, gửi/hủy yêu cầu,
+xác nhận trả, lịch sử \\
+Giao diện Vận hành \& Quản trị (\texttt{OperationsWeb}) &
+\texttt{public/app.js} và \texttt{/gd} & Bàn giao, từ chối bàn giao
+(\texttt{{[}data-reject-request{]}}), đổi xe, tiếp nhận trả xe, quản lý
+đội xe (gồm \texttt{retired}), quản lý bãi, thống kê, xuất CSV \\
+Tầng định tuyến HTTP API & \texttt{server/index.js},
+\texttt{server/app.js} & \texttt{createServer()},
+\texttt{handleApi()} \\
+\texttt{AccountService} + \texttt{AccountRepository} &
+\texttt{server/app.js}, \texttt{server/db.js} &
+\texttt{registerCustomer()}, \texttt{login()} (email/SĐT),
+\texttt{updateCustomerProfile()}, \texttt{verifyEmail()},
+\texttt{resetPassword()}, \texttt{submitResidentCard()},
+\texttt{getResidentCards()}, \texttt{verifyResidentCard()},
+\texttt{getStaffAccounts()}, \texttt{createStaffAccount()},
+\texttt{updateStaffAccount()}, \texttt{updateUserStatus()},
+\texttt{blockIdentity()}, \texttt{unblockIdentity()} \\
+\texttt{FleetService} + \texttt{FleetRepository} &
+\texttt{server/app.js} & \texttt{getStations()},
+\texttt{getStationBikes()}, \texttt{getBikeTypes()},
+\texttt{getAllBikes()}, \texttt{createStation()},
+\texttt{updateStation()}, \texttt{createBike()}, \texttt{updateBike()},
+\texttt{updateBikeStatus()}, \texttt{insertBikeLog()} \\
+\texttt{RentalService} + \texttt{RentalRepository} &
+\texttt{server/app.js} & \texttt{createRentalRequest()},
+\texttt{cancelRentalRequest()}, \texttt{rejectRentalRequest()},
+\texttt{exchangeRentalRequestBike()}, \texttt{handoverBike()},
+\texttt{confirmRentalReturn()}, \texttt{returnBike()},
+\texttt{expirePendingRequests()} \\
+\texttt{PricingService} & \texttt{server/pricing.js} &
+\texttt{getPricingPolicy()}, \texttt{getBasePrice()},
+\texttt{calculateTicket()} \\
+\texttt{ReportingService} + \texttt{ReportRepository} &
+\texttt{server/app.js}, \texttt{public/app.js} &
+\texttt{getCustomerHistory()}, \texttt{getReports()} (lọc
+\texttt{from}/\texttt{to}, tính \texttt{late\_rate}),
+\texttt{getBikeStatusLogs()}, \texttt{exportReportCsv()} (client) \\
+Tầng lưu trữ SQLite & \texttt{server/db.js} & \texttt{openDatabase()},
+\texttt{migrate()}, \texttt{seedDatabase()},
+\texttt{ensureDemoAccounts()} \\
+\bottomrule
+\end{longtable}
+
+\hypertarget{ux111ux1ed1i-chiux1ebfu-lux1b0ux1ee3c-ux111ux1ed3-cux1a1-sux1edf-dux1eef-liux1ec7u-vux1edbi-erd-chux1b0ux1a1ng-436}{%
+\subsection{Đối chiếu lược đồ cơ sở dữ liệu với ERD (Chương
+4.3.6)}\label{ux111ux1ed1i-chiux1ebfu-lux1b0ux1ee3c-ux111ux1ed3-cux1a1-sux1edf-dux1eef-liux1ec7u-vux1edbi-erd-chux1b0ux1a1ng-436}}
+
+\texttt{server/db.js} quản lý 15 bảng trong SQLite
+(\texttt{PRAGMA\ foreign\_keys\ =\ ON},
+\texttt{PRAGMA\ journal\_mode\ =\ WAL}):
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{12 bảng tương ứng ERD Thành viên 3:} \texttt{users},
+  \texttt{customer\_profiles}, \texttt{resident\_cards}, \texttt{staff},
+  \texttt{stations}, \texttt{bike\_types}, \texttt{bikes},
+  \texttt{rental\_requests}, \texttt{rentals},
+  \texttt{rental\_deposits}, \texttt{rental\_tickets},
+  \texttt{bike\_status\_logs}.
+\item
+  \textbf{3 bảng bổ sung:} \texttt{pricing\_policies} (đã nối với
+  \texttt{server/pricing.js}), \texttt{app\_settings} (đồng hồ demo và
+  vị trí \texttt{/gd}), \texttt{blocked\_identities} (danh sách khóa
+  CCCD).
+\item
+  \textbf{Các đồng bộ đã thực hiện với Chương 4.3.6:}
+
+  \begin{enumerate}
+  \def\labelenumi{\arabic{enumi}.}
+  \tightlist
+  \item
+    \texttt{bikes.bike\_status} hỗ trợ đủ 4 trạng thái lưu trữ
+    \texttt{\textquotesingle{}available\textquotesingle{}\ \textbar{}\ \textquotesingle{}rented\textquotesingle{}\ \textbar{}\ \textquotesingle{}broken\textquotesingle{}\ \textbar{}\ \textquotesingle{}retired\textquotesingle{}}
+    (cộng trạng thái suy diễn \texttt{held\_for\_pickup}).
+  \item
+    \texttt{rental\_requests.request\_status} hỗ trợ đủ 5 trạng thái
+    \texttt{\textquotesingle{}pending\_pickup\textquotesingle{}\ \textbar{}\ \textquotesingle{}cancelled\textquotesingle{}\ \textbar{}\ \textquotesingle{}expired\textquotesingle{}\ \textbar{}\ \textquotesingle{}converted\textquotesingle{}\ \textbar{}\ \textquotesingle{}rejected\textquotesingle{}}
+    cùng \texttt{rejection\_reason}, \texttt{rejected\_by},
+    \texttt{rejected\_at}.
+  \item
+    \texttt{rental\_tickets} bổ sung \texttt{ticket\_no} (unique index
+    \texttt{idx\_rental\_tickets\_ticket\_no}) và
+    \texttt{other\_charge}.
+  \item
+    Tạo 4 partial unique index chống tranh chấp đồng thời
+    (\texttt{idx\_rental\_requests\_active\_bike},
+    \texttt{idx\_rental\_requests\_active\_customer},
+    \texttt{idx\_rentals\_active\_bike},
+    \texttt{idx\_rentals\_active\_customer}) và 4 index tra cứu/thống kê
+    theo tài liệu Thành viên 3.
+  \end{enumerate}
+\item
+  \textbf{Điểm khác biệt còn giữ theo phương án sửa tối thiểu:}
+  \texttt{rental\_deposits} vẫn gắn theo \texttt{rental\_id} thay vì
+  \texttt{request\_id} (do cọc thu lúc bàn giao).
+\end{itemize}
+
+\hypertarget{thux1b0-viux1ec7n-vuxe0-thuxe0nh-phux1ea7n-triux1ec3n-khai}{%
+\subsection{Thư viện và thành phần triển
+khai}\label{thux1b0-viux1ec7n-vuxe0-thuxe0nh-phux1ea7n-triux1ec3n-khai}}
+
+\begin{longtable}[]{@{}llll@{}}
+\toprule
+Thành phần & Công nghệ / Thư viện & Phiên bản khai báo
+(\texttt{package.json}) & Vai trò \\
+\midrule
+\endhead
+Runtime \& Web Server & Node.js (\texttt{node:http},
+\texttt{node:sqlite}, \texttt{node:crypto}) &
+\texttt{\textgreater{}=24.0.0} (thử trên \texttt{v24.14.1}, SQLite
+\texttt{3.51.2}) & Máy chủ HTTP đơn tiến trình, CSDL SQLite nhúng, băm
+mật khẩu \texttt{pbkdf2\_sha256} \\
+Bản đồ tương tác & \texttt{leaflet} & \texttt{\^{}1.9.4} & Bản đồ bãi xe
+và tọa độ người dùng \\
+Đồ họa 3D & \texttt{three} & \texttt{\^{}0.184.0} & Mô hình 3D khu vực
+đỗ xe đạp \\
+Hiệu ứng chuyển động & \texttt{gsap} & \texttt{\^{}3.15.0} & Motion
+layer giao diện SPA \\
+Biểu tượng UI & \texttt{lucide-static} & \texttt{\^{}1.16.0} & Icon SVG
+tại \texttt{/vendor/icons/} \\
+Kiểm thử trình duyệt & \texttt{playwright} (\texttt{devDependencies}) &
+\texttt{\^{}1.56.1} & Hỗ trợ \texttt{smoke:ui} và \texttt{smoke:uc}
+(chưa cài trình duyệt trong môi trường kiểm thử hiện tại) \\
+\bottomrule
+\end{longtable}
+
+\hypertarget{sai-lux1ec7ch-giux1eefa-muxe3-nguux1ed3n-vuxe0-thiux1ebft-kux1ebf}{%
+\subsection{Sai lệch giữa mã nguồn và thiết
+kế}\label{sai-lux1ec7ch-giux1eefa-muxe3-nguux1ed3n-vuxe0-thiux1ebft-kux1ebf}}
+
+Sau đợt đồng bộ v0.2, phần lớn sai lệch ở Mục 1--3 đã được xử lý:
+\texttt{createRentalRequest}, \texttt{cancelRentalRequest},
+\texttt{rejectRentalRequest}, \texttt{exchangeRentalRequestBike},
+\texttt{handoverBike}, \texttt{returnBike}, \texttt{updateBikeStatus},
+\texttt{updateStation} đều bọc \texttt{BEGIN\ IMMEDIATE};
+\texttt{pricing.js} đọc bảng \texttt{pricing\_policies}; các chức năng
+thiếu (\texttt{UC003}, \texttt{UC015}, \texttt{UC017}, \texttt{BR-16},
+\texttt{Q-04}, \texttt{Q-09}) đã được bổ sung. Các điểm khác biệt còn
+giữ gồm kiến trúc đơn tệp \texttt{server/app.js}, cọc gắn
+\texttt{rental\_id} và các mục bảo mật ở Mục 4
+(\texttt{discrepancy-report.md}).
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\hypertarget{muxf4i-trux1b0ux1eddng-triux1ec3n-khai}{%
+\section{Môi trường triển
+khai}\label{muxf4i-trux1b0ux1eddng-triux1ec3n-khai}}
+
+\hypertarget{cux1ea5u-huxecnh-muxf4i-trux1b0ux1eddng-thux1ef1c-tux1ebf-ux111uxe3-kiux1ec3m-chux1ee9ng}{%
+\subsection{Cấu hình môi trường thực tế đã kiểm
+chứng}\label{cux1ea5u-huxecnh-muxf4i-trux1b0ux1eddng-thux1ef1c-tux1ebf-ux111uxe3-kiux1ec3m-chux1ee9ng}}
+
+Hệ thống \textbf{chỉ chạy cục bộ} để cài đặt và kiểm thử (chưa triển
+khai lên máy chủ đám mây GCP mặc dù có sẵn \texttt{Dockerfile}).
+
+\begin{longtable}[]{@{}ll@{}}
+\toprule
+Hạng mục & Thông số thực tế (\texttt{test-results/evidence/env.txt}) \\
+\midrule
+\endhead
+Hệ điều hành & Ubuntu 24.04.4 LTS (Noble Numbat) --- Linux kernel
+\texttt{7.0.0-44-generic\ x86\_64} \\
+Runtime & Node.js \texttt{v24.14.1}, npm \texttt{11.11.0} \\
+Cơ sở dữ liệu & SQLite tích hợp qua \texttt{node:sqlite} phiên bản
+\texttt{3.51.2} (\texttt{data/ecopark.sqlite}, WAL) \\
+Địa chỉ chạy cục bộ & \texttt{http://127.0.0.1:4173} (hoặc \texttt{PORT}
+cấu hình qua biến môi trường) \\
+Kiểm thử đã chạy & \texttt{npm\ run\ check}, 24 unit/integration test
+(\texttt{impl-unit-tests.txt}), 46 ca nghiệm thu
+(\texttt{acceptance-run.txt}), kiểm chứng môi trường sạch
+(\texttt{clean-env-run.txt}) \\
+Phần chưa chạy trên môi trường này & Playwright browser smoke
+(\texttt{smoke:ui}, \texttt{smoke:uc}) và triển khai Docker lên GCP \\
+\bottomrule
+\end{longtable}
+
+\hypertarget{hux1b0ux1edbng-dux1eabn-cuxe0i-ux111ux1eb7t-vuxe0-chux1ea1y-hux1ec7-thux1ed1ng-tux1eebng-bux1b0ux1edbc}{%
+\subsection{Hướng dẫn cài đặt và chạy hệ thống từng
+bước}\label{hux1b0ux1edbng-dux1eabn-cuxe0i-ux111ux1eb7t-vuxe0-chux1ea1y-hux1ec7-thux1ed1ng-tux1eebng-bux1b0ux1edbc}}
+
+\begin{quote}
+Chi tiết xem thêm tại \url{deployment-guide.md}.
+\end{quote}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Cài đặt Node.js \texttt{\textgreater{}=\ 24.0.0} và Git.
+\item
+  Cài đặt phụ thuộc:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\BuiltInTok{cd}\NormalTok{ member{-}4/source{-}code}
+\ExtensionTok{npm}\NormalTok{ install}
+\end{Highlighting}
+\end{Shaded}
+\item
+  Khởi tạo CSDL SQLite và dữ liệu mẫu giả:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\ExtensionTok{npm}\NormalTok{ run reset{-}db}
+\end{Highlighting}
+\end{Shaded}
+\item
+  Kiểm tra cú pháp tĩnh và khởi động máy chủ:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\ExtensionTok{npm}\NormalTok{ run check}
+\ExtensionTok{npm}\NormalTok{ run dev}
+\end{Highlighting}
+\end{Shaded}
+
+  Truy cập ứng dụng tại \textbf{\texttt{http://127.0.0.1:4173}}.
+\end{enumerate}
+
+\hypertarget{danh-suxe1ch-tuxe0i-khoux1ea3n-mux1eabu-theo-vai-truxf2-dux1eef-liux1ec7u-giux1ea3}{%
+\subsection{Danh sách tài khoản mẫu theo vai trò (dữ liệu
+giả)}\label{danh-suxe1ch-tuxe0i-khoux1ea3n-mux1eabu-theo-vai-truxf2-dux1eef-liux1ec7u-giux1ea3}}
+
+Các tài khoản mẫu do \texttt{server/db.js} khởi tạo (không chứa thông
+tin cá nhân thật):
+
+\begin{longtable}[]{@{}llll@{}}
+\toprule
+Vai trò & Email (hoặc SĐT) đăng nhập & Mật khẩu & Phạm vi / Ghi chú \\
+\midrule
+\endhead
+Quản trị viên & \texttt{admin@ecopark.test} (\texttt{0900000001}) &
+\texttt{admin123} & Toàn hệ thống (\texttt{ADM-001}) \\
+Quản trị viên dự phòng & \texttt{admin2@ecopark.test}
+(\texttt{0900000005}) & \texttt{admin2123} & Toàn hệ thống
+(\texttt{ADM-002}) \\
+Nhân viên bãi xe & \texttt{staff.greenbay@ecopark.test}
+(\texttt{0900000006}) & \texttt{greenbay123} & Bãi
+\texttt{Green\ Bay\ Marina} (ID 1) \\
+Nhân viên bãi xe & \texttt{staff@ecopark.test} (\texttt{0900000002}) &
+\texttt{staff123} & Bãi \texttt{Spring\ Park\ Gate} (ID 2) \\
+Nhân viên bãi xe & \texttt{staff.swanlake@ecopark.test}
+(\texttt{0900000007}) & \texttt{swanlake123} & Bãi
+\texttt{Swan\ Lake\ Plaza} (ID 3) \\
+Khách hàng (vãng lai) & \texttt{customer@ecopark.test}
+(\texttt{0900000003}) & \texttt{customer123} & Khách vãng lai
+(\texttt{visitor}), không giảm 40\% \\
+Khách hàng (cư dân xác minh) & \texttt{resident@ecopark.test}
+(\texttt{0900000004}) & \texttt{resident123} & Thẻ
+\texttt{ECO-RES-2026-001} (\texttt{verified}), giảm 40\% phí cơ bản \\
+\bottomrule
+\end{longtable}
+
+\hypertarget{kux1ebft-quux1ea3-tux1ef1-kiux1ec3m-tra-truxean-muxf4i-trux1b0ux1eddng-sux1ea1ch}{%
+\subsection{Kết quả tự kiểm tra trên môi trường
+sạch}\label{kux1ebft-quux1ea3-tux1ef1-kiux1ec3m-tra-truxean-muxf4i-trux1b0ux1eddng-sux1ea1ch}}
+
+Ngày 29/11/2026, quy trình chạy thử từ thư mục sạch của
+\texttt{member-4/source-code/} đã được thực hiện trong thư mục tạm tách
+biệt (\texttt{npm\ install}, \texttt{npm\ run\ reset-db},
+\texttt{npm\ run\ check}, \texttt{PORT=4181\ node\ server/index.js} và
+gọi HTTP qua \texttt{curl}). Toàn bộ lệnh chạy thành công,
+\texttt{GET\ /api/session}, \texttt{GET\ /api/stations} và
+\texttt{GET\ /} đều trả \texttt{HTTP\ 200}
+(\texttt{test-results/evidence/clean-env-run.txt}).
+
+\hypertarget{thux1eed-nghiux1ec7m-vuxe0-ux111uxe1nh-giuxe1}{%
+\chapter{Thử nghiệm và đánh
+giá}\label{thux1eed-nghiux1ec7m-vuxe0-ux111uxe1nh-giuxe1}}
+
+\textbf{Phiên bản:} v0.2 --- 2026-11-29\\
+\textbf{Trạng thái:} Draft --- phản ánh trung thực kết quả chạy thử trên
+bản mã đồng bộ \texttt{member-4/source-code/}.
+
+\hypertarget{cuxe1c-kux1ecbch-bux1ea3n-thux1eed-nghiux1ec7m}{%
+\section{Các kịch bản thử
+nghiệm}\label{cuxe1c-kux1ecbch-bux1ea3n-thux1eed-nghiux1ec7m}}
+
+Toàn bộ ca kiểm thử được xây dựng từ đặc tả luồng chính, luồng thay thế
+và luồng ngoại lệ của 20 Use Case (Thành viên 2), các ràng buộc phi chức
+năng (Thành viên 1) và điều kiện đồng thời/CSDL (Thành viên 3). Chi tiết
+từng ca được mô tả trong \url{test-cases.md} và tự động hóa tại
+\url{test-harness/acceptance.test.js}, chia thành 7 kịch bản:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Kịch bản 1 --- Tài khoản, hồ sơ và khai báo cư dân
+  (\texttt{TC001-01} → \texttt{TC004-02}):} đăng ký, xác minh email,
+  chống trùng định danh, đăng nhập email và SĐT, vô hiệu hóa phiên khi
+  đăng xuất, khóa tài khoản, xem/cập nhật hồ sơ được phép
+  (\texttt{UC003}) và khai báo thẻ cư dân ở trạng thái chờ
+  (\texttt{UC004}).
+\item
+  \textbf{Kịch bản 2 --- Tra cứu bãi, xe khả dụng và yêu cầu thuê
+  (\texttt{TC005-01} → \texttt{TC008-02}):} đếm xe sẵn sàng, tìm bãi gần
+  theo GPS, lọc xe hỏng/đang giữ, gửi yêu cầu giữ xe, tranh chấp đồng
+  thời 2 khách trên 1 xe, giới hạn 1 yêu cầu/khách, thời hạn giữ 10 phút
+  (\texttt{Q-04}), hủy yêu cầu và chặn hủy trái quyền.
+\item
+  \textbf{Kịch bản 3 --- Bàn giao xe (\texttt{TC010-01} →
+  \texttt{TC010-05}):} xung đột hủy vs bàn giao đồng thời, bàn giao hợp
+  lệ (cọc \texttt{200.000\ đ} + CCCD khớp), từ chối khi sai bãi/sai
+  CCCD/sai cọc, từ chối bàn giao kèm lý do (\texttt{FR-09}), 2 nhân viên
+  bàn giao đồng thời và đổi xe trước bàn giao.
+\item
+  \textbf{Kịch bản 4 --- Trả xe, tính phí, lập phiếu và lịch sử
+  (\texttt{TC011-01} → \texttt{TC012-04},
+  \texttt{TC009-01}--\texttt{02}):} trả cùng bãi, trả khác bãi, kiểm tra
+  sức chứa bãi trả (\texttt{Q-09}), trả xe hỏng (\texttt{broken}, cọc
+  \texttt{review}, phí phát sinh \texttt{other\_charge}), chặn trả chưa
+  xác nhận/trả trùng, kiểm tra gói giá \texttt{50k/70k/100k} và cập nhật
+  động qua \texttt{pricing\_policies}, mã phiếu \texttt{ticket\_no},
+  biên phụ thu (\texttt{0\textquotesingle{}},
+  \texttt{+1\textquotesingle{}}, \texttt{+30\textquotesingle{}},
+  \texttt{+31\textquotesingle{}}), ưu đãi cư dân \texttt{40\%} sau khi
+  admin xác minh và cô lập lịch sử.
+\item
+  \textbf{Kịch bản 5 --- Quản trị đội xe, bãi xe, cư dân và tài khoản
+  (\texttt{TC013-01} → \texttt{TC017-02}):} phân quyền tra cứu xe, đổi
+  trạng thái \texttt{broken}/\texttt{retired} và ghi log, chặn chuyển
+  tay \texttt{available\ →\ rented} (\texttt{BR-02}), admin duyệt/từ
+  chối hồ sơ cư dân (\texttt{UC015}), thêm/sửa bãi, chặn tạm dừng bãi
+  còn xe (\texttt{BR-16}), tạo/đổi bãi nhân viên (\texttt{UC017}) và
+  khóa/mở tài khoản.
+\item
+  \textbf{Kịch bản 6 --- Thống kê và báo cáo (\texttt{TC018-01} →
+  \texttt{TC020-01}):} tổng hợp theo ngày/tuần/tháng/xe, lọc
+  \texttt{from}/\texttt{to}, tính
+  \texttt{late\_count}/\texttt{late\_rate}, chặn khoảng ngày ngược và
+  đối chiếu phạm vi \texttt{UC019}/\texttt{UC020}.
+\item
+  \textbf{Kịch bản 7 --- Kiểm tra phi chức năng (\texttt{NFR-01},
+  \texttt{NFR-02-GPS}, \texttt{NFR-06}, \texttt{NFR-08}):} kiểm tra băm
+  PBKDF2 trong SQLite, kiểm tra lộ dữ liệu API GPS demo và ghi nhận các
+  NFR chưa đo.
+\end{itemize}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\hypertarget{ux111uxe1nh-giuxe1}{%
+\section{Đánh giá}\label{ux111uxe1nh-giuxe1}}
+
+\hypertarget{tux1ed5ng-hux1ee3p-kux1ebft-quux1ea3-thux1ef1c-thi-kiux1ec3m-thux1eed}{%
+\subsection{Tổng hợp kết quả thực thi kiểm
+thử}\label{tux1ed5ng-hux1ee3p-kux1ebft-quux1ea3-thux1ef1c-thi-kiux1ec3m-thux1eed}}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Bộ kiểm thử nghiệm thu độc lập (Member 4, chạy qua
+  \texttt{node\ -\/-test} trên \texttt{member-4/source-code/}):}
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Tổng số ca chạy tự động: \textbf{46 ca}
+  \item
+    \textbf{Đạt:} \textbf{45 ca} (\texttt{97,8\%}), toàn bộ các ca kiểm
+    thử chức năng, quy tắc nghiệp vụ và giao dịch/CSDL thuộc Mục 1--3
+    đều đạt sau đồng bộ (trong đó \texttt{TC012-02} và \texttt{TC012-03}
+    kiểm chứng theo cấu hình biểu phí hiện hành, có thể đổi linh hoạt
+    trong \texttt{pricing\_policies} khi chốt
+    \texttt{Q-07}/\texttt{Q-08}).
+  \item
+    \textbf{Không đạt:} \textbf{1 ca} (\texttt{2,2\%}) là
+    \textbf{\texttt{NFR-02-GPS}} (rò rỉ danh sách email khách qua
+    \texttt{/api/gps-demo/users} khi chưa đăng nhập --- thuộc Mục 4
+    không sửa).
+  \end{itemize}
+\item
+  \textbf{Các ca kiểm thử không chạy tự động trong đợt này:}
+
+  \begin{itemize}
+  \tightlist
+  \item
+    \texttt{TC019-01} (\texttt{UC019} --- Xuất báo cáo): \textbf{Chưa
+    chạy} (chỉ có xuất CSV client, đang \texttt{Pending\ scope\ Q-13}).
+  \item
+    \texttt{TC020-01} (\texttt{UC020} --- Nhật ký tổng quát):
+    \textbf{Ngoài phạm vi} (\texttt{Pending\ scope\ Q-14}).
+  \item
+    \texttt{NFR-06} (hiệu năng tải lớn): \textbf{Chưa đo}.
+  \item
+    \texttt{NFR-08} (trình duyệt \& responsive qua Playwright):
+    \textbf{Chưa chạy}.
+  \end{itemize}
+\item
+  \textbf{Bộ kiểm thử có sẵn
+  (\texttt{member-4/source-code/test/app.test.js}):} \textbf{24/24 ca
+  đạt} (\texttt{impl-unit-tests.txt}).
+\item
+  \textbf{Kiểm chứng cài đặt từ môi trường sạch:} Thử nghiệm
+  \texttt{member-4/source-code/} trong môi trường sạch
+  (\texttt{npm\ install}, \texttt{npm\ run\ reset-db},
+  \texttt{npm\ run\ check}, khởi động server trên \texttt{PORT=4181})
+  đều thành công, các endpoint trả \texttt{HTTP\ 200}
+  (\texttt{clean-env-run.txt}).
+\end{itemize}
+
+\hypertarget{ux111ux1ed9-phux1ee7-yuxeau-cux1ea7u-chux1ee9c-nux103ng-fr-vuxe0-use-case-uc}{%
+\subsection{Độ phủ yêu cầu chức năng (FR) và Use Case
+(UC)}\label{ux111ux1ed9-phux1ee7-yuxeau-cux1ea7u-chux1ee9c-nux103ng-fr-vuxe0-use-case-uc}}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Theo danh mục 24 FR (\texttt{FR-01} → \texttt{FR-24}):}
+
+  \begin{itemize}
+  \tightlist
+  \item
+    \textbf{22/24 FR} nằm trong phạm vi cài đặt (\texttt{FR-22},
+    \texttt{FR-23} đang \texttt{Pending\ scope}).
+  \item
+    Toàn bộ \textbf{22/22 FR} trong phạm vi đều đã có ca kiểm thử chạy
+    thật và đều \textbf{Đạt} các luồng kiểm chứng trên
+    \texttt{member-4/source-code/}.
+  \end{itemize}
+\item
+  \textbf{Theo danh mục 20 UC (\texttt{UC001} → \texttt{UC020}):}
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Toàn bộ \textbf{18/18 UC} chính thức (\texttt{UC001} →
+    \texttt{UC018}) đều đã được cài đặt và có ca kiểm thử \textbf{Đạt}
+    trên \texttt{member-4/source-code/} (\texttt{UC019} giữ nút CSV ở
+    UI; \texttt{UC020} ngoài phạm vi).
+  \end{itemize}
+\end{itemize}
+
+\hypertarget{ux111uxe1nh-giuxe1-yuxeau-cux1ea7u-phi-chux1ee9c-nux103ng-nfr-dux1ef1a-truxean-bux1eb1ng-chux1ee9ng}{%
+\subsection{Đánh giá yêu cầu phi chức năng (NFR) dựa trên bằng
+chứng}\label{ux111uxe1nh-giuxe1-yuxeau-cux1ea7u-phi-chux1ee9c-nux103ng-nfr-dux1ef1a-truxean-bux1eb1ng-chux1ee9ng}}
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule
+NFR & Đánh giá thực tế & Bằng chứng \\
+\midrule
+\endhead
+\textbf{NFR-01} (Bảo mật, phân quyền) & \textbf{Đạt một phần:} Mật khẩu
+băm \texttt{pbkdf2\_sha256} (\texttt{NFR-01} đạt), chặn đúng vai trò ở
+API nghiệp vụ, tài khoản và hồ sơ. \textbf{Chưa đạt hoàn toàn} vì
+\texttt{/api/gps-demo/*} không xác thực và nhân viên gọi được
+\texttt{/api/admin/*} (lọc bãi). & \texttt{NFR-01}, \texttt{TC010-03a},
+\texttt{TC013-01}, \texttt{TC017-02}, \texttt{NFR-02-GPS} \\
+\textbf{NFR-02} (Quyền riêng tư) & \textbf{Không đạt hoàn toàn:} Lịch sử
+thuê cô lập giữa các khách và trường bị khóa được bảo vệ
+(\texttt{TC003-01}, \texttt{TC009-02}), nhưng
+\texttt{GET\ /api/gps-demo/users} vẫn công khai tên và email khách
+(\texttt{BUG-10}). & \texttt{TC009-02}, \texttt{NFR-02-GPS} \\
+\textbf{NFR-03} (Toàn vẹn dữ liệu) & \textbf{Đạt:} Đã bổ sung 4 partial
+unique index trong SQLite (\texttt{idx\_rental\_requests\_active\_bike},
+\texttt{idx\_rental\_requests\_active\_customer},
+\texttt{idx\_rentals\_active\_bike},
+\texttt{idx\_rentals\_active\_customer}) và vượt qua toàn bộ ca cạnh
+tranh đồng thời. & \texttt{TC007-03}, \texttt{TC010-01},
+\texttt{TC010-04}, \texttt{TC011-04} \\
+\textbf{NFR-04} (Tính nhất quán) & \textbf{Đạt:} Toàn bộ thao tác ghi
+cạnh tranh (tạo yêu cầu, hủy, từ chối, đổi xe, bàn giao, trả xe, đổi
+trạng thái xe, cập nhật bãi) đều nằm trọn trong giao dịch
+\texttt{BEGIN\ IMMEDIATE} ... \texttt{COMMIT}/\texttt{ROLLBACK}. &
+\texttt{TC010-02}, \texttt{TC011-01}, \texttt{TC011-03} \\
+\textbf{NFR-05} (Xử lý lỗi) & \textbf{Đạt ở tầng API:} Dữ liệu sai,
+thiếu trường, xung đột và khóa đều trả HTTP
+\texttt{400}/\texttt{403}/\texttt{409} kèm thông báo rõ ràng. Chưa kiểm
+thử lại giao diện trên trình duyệt thật. & \texttt{TC001-02},
+\texttt{TC010-03a}, \texttt{TC012-04} \\
+\textbf{NFR-06} (Hiệu năng) & \textbf{Chưa đo được:} Chưa chạy kịch bản
+đo tải \textasciitilde20 bãi, \textasciitilde500 xe,
+\textasciitilde10.000 lượt thuê để đo phân vị 95. & --- \\
+\textbf{NFR-07} (Dễ sử dụng) & \textbf{Chưa đánh giá thực địa:} API trả
+đầy đủ trạng thái; chưa thử nghiệm với 3--5 người dùng ngoài nhóm trên
+UI. & --- \\
+\textbf{NFR-08} (Tương thích) & \textbf{Chưa chạy kiểm thử trình duyệt:}
+Chưa cài Playwright Chromium để chạy \texttt{smoke:ui} và
+\texttt{smoke:uc}. & --- \\
+\textbf{NFR-09} (Khả năng bảo trì) & \textbf{Đạt một phần:} Biểu phí đã
+đọc động từ bảng \texttt{pricing\_policies} (\texttt{TC012-01} đạt) và
+chạy sạch thành công; tuy nhiên tầng backend vẫn giữ chung trong
+\texttt{server/app.js} theo phương án sửa tối thiểu. &
+\texttt{TC012-01}, \texttt{clean-env-run.txt} \\
+\textbf{NFR-10} (Sao lưu/khôi phục) & \textbf{Ngoài phạm vi} (Pending
+scope). & --- \\
+\bottomrule
+\end{longtable}
+
+\hypertarget{hux1ea1n-chux1ebf-cuxf2n-tux1ed3n-tux1ea1i-vuxe0-rux1ee7i-ro}{%
+\subsection{Hạn chế còn tồn tại và rủi
+ro}\label{hux1ea1n-chux1ebf-cuxf2n-tux1ed3n-tux1ea1i-vuxe0-rux1ee7i-ro}}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Hạn chế bảo mật và logic Mục 4 chưa sửa:} \texttt{BUG-10}
+  (\texttt{/api/gps-demo/*} không xác thực), \texttt{BUG-11}
+  (\texttt{returnBike} nhận \texttt{returnedAt} từ client),
+  \texttt{BUG-12} (\texttt{getStations} trả
+  \texttt{distance\_km:\ 11659.24} khi thiếu \texttt{lat}/\texttt{lng}).
+\item
+  \textbf{Hạn chế kiến trúc giữ nguyên theo phạm vi sửa tối thiểu:}
+  \texttt{server/app.js} chưa tách thành 5 lớp Service/Repository riêng
+  biệt và \texttt{rental\_deposits} vẫn gắn \texttt{rental\_id}.
+\item
+  \textbf{Hạn chế về kiểm thử:} Chưa chạy kiểm thử giao diện Playwright
+  (\texttt{smoke:ui}, \texttt{smoke:uc}) và chưa đo tải \texttt{NFR-06}.
+\end{enumerate}
+
+\hypertarget{hux1b0ux1edbng-phuxe1t-triux1ec3n-chux1b0a-thux1ef1c-hiux1ec7n}{%
+\subsection{Hướng phát triển (Chưa thực
+hiện)}\label{hux1b0ux1edbng-phuxe1t-triux1ec3n-chux1b0a-thux1ef1c-hiux1ec7n}}
+
+Các hạng mục dưới đây \textbf{chưa thực hiện} trong phiên bản hiện tại:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Khắc phục các lỗi Mục 4 (\texttt{BUG-10}, \texttt{BUG-11},
+  \texttt{BUG-12}), đặc biệt là bảo vệ \texttt{/api/gps-demo/*} bằng xác
+  thực quyền \texttt{staff}/\texttt{admin}.
+\item
+  Tách \texttt{server/app.js} thành các mô-đun Service/Repository đúng
+  với sơ đồ lớp Chương 4 khi mở rộng quy mô.
+\item
+  Chạy đầy đủ kiểm thử trình duyệt Playwright (\texttt{smoke:ui},
+  \texttt{smoke:uc}), đo hiệu năng \texttt{NFR-06}, và triển khai thực
+  tế lên Docker/GCP kèm thanh toán trực tuyến hoặc ứng dụng di động.
+\end{enumerate}
+
+\hypertarget{kux1ebft-luux1eadn}{%
+\chapter{Kết luận}\label{kux1ebft-luux1eadn}}
+
+\textbf{Phiên bản:} v0.2 --- 2026-11-29\\
+\textbf{Trạng thái:} \textbf{Bản thảo --- chờ nhóm trưởng duyệt} (mọi
+nhận định dưới đây được rút ra trực tiếp từ Chương 5 và Chương 6 trên
+bản đồng bộ \texttt{member-4/source-code/}).
+
+\hypertarget{kux1ebft-quux1ea3-ux111ux1ea1t-ux111ux1b0ux1ee3c}{%
+\section{Kết quả đạt
+được}\label{kux1ebft-quux1ea3-ux111ux1ea1t-ux111ux1b0ux1ee3c}}
+
+Trong phạm vi bài tập lớn Phân tích và Thiết kế Hệ thống cho bài toán
+\textbf{Ecopark Bicycle Parking}, nhóm đã hoàn thành đầy đủ chuỗi công
+việc từ khảo sát và đặc tả yêu cầu (24 FR, 10 NFR), đặc tả 20 Use Case
+cùng các sơ đồ hoạt động/trình tự, thiết kế kiến trúc ba tầng và lược đồ
+cơ sở dữ liệu quan hệ, đến cài đặt hệ thống trong
+\texttt{member-4/source-code/} và kiểm thử nghiệm thu.
+
+Qua kết quả cài đặt và chạy kiểm thử thực tế trên môi trường cục bộ:
+
+\begin{itemize}
+\tightlist
+\item
+  Quy trình cài đặt trên môi trường sạch (\texttt{npm\ install},
+  \texttt{npm\ run\ reset-db}, \texttt{npm\ run\ check}, khởi động HTTP
+  server tại \texttt{http://127.0.0.1:4173}) hoạt động ổn định và đã
+  được kiểm chứng bằng kịch bản chạy sạch.
+\item
+  Toàn bộ \textbf{18/18 Use Case} trong phạm vi chính thức
+  (\texttt{UC001} → \texttt{UC018}) và \textbf{22/22 FR} trong phạm vi
+  đều đã có chức năng hoạt động, bao gồm các phần đã được bổ sung và
+  đồng bộ trong \texttt{member-4/source-code/}: xem/cập nhật hồ sơ khách
+  hàng (\texttt{UC003}), đăng nhập bằng email hoặc số điện thoại
+  (\texttt{Q-02}), giữ xe \texttt{10\ phút} (\texttt{Q-04}), từ chối bàn
+  giao kèm lý do (\texttt{FR-09}), kiểm tra sức chứa khi trả khác bãi
+  (\texttt{Q-09}), giữ cọc \texttt{review} khi xe hỏng và ghi nhận phí
+  phát sinh (\texttt{BR-08}, \texttt{Q-15}), biểu phí cấu hình động từ
+  \texttt{pricing\_policies} (\texttt{NFR-09}), mã phiếu
+  \texttt{ticket\_no}, trạng thái xe \texttt{Ngừng\ sử\ dụng}
+  (\texttt{Q-20}), quản trị viên duyệt hồ sơ cư dân (\texttt{UC015}),
+  tạo/phân công nhân viên (\texttt{UC017}), chặn tạm dừng bãi còn xe
+  (\texttt{BR-16}), lọc khoảng ngày và tỷ lệ trả muộn trong thống kê
+  (\texttt{FR-21}), cùng các giao dịch \texttt{BEGIN\ IMMEDIATE} và
+  partial unique index.
+\item
+  Bộ kiểm thử có sẵn đạt \textbf{\texttt{24/24} ca}; bộ kiểm thử nghiệm
+  thu độc lập đạt \textbf{\texttt{45/46} ca} (\texttt{97,8\%}), trong đó
+  tất cả các kịch bản tranh chấp đồng thời và 22/22 FR trong phạm vi đều
+  đạt.
+\end{itemize}
+
+\hypertarget{uxfd-nghux129a-ux111ux1ed1i-vux1edbi-buxe0i-touxe1n-ecopark-bicycle-parking}{%
+\section{Ý nghĩa đối với bài toán Ecopark Bicycle
+Parking}\label{uxfd-nghux129a-ux111ux1ed1i-vux1edbi-buxe0i-touxe1n-ecopark-bicycle-parking}}
+
+Hệ thống chứng minh tính khả thi của mô hình quản lý tập trung bằng ứng
+dụng web responsive dùng chung cho khách hàng, nhân viên bãi xe và quản
+trị viên:
+
+\begin{itemize}
+\tightlist
+\item
+  Đồng bộ tức thời trạng thái và vị trí xe qua giao dịch CSDL và chỉ mục
+  duy nhất có điều kiện, loại bỏ tình trạng đặt trùng xe, giao nhầm xe
+  hỏng hay trả xe vào bãi đã quá sức chứa.
+\item
+  Chuẩn hóa quy trình xác minh cư dân hai bước (khách khai báo → quản
+  trị viên xét duyệt), quy trình tính phí cấu hình động không viết cứng,
+  xuất phiếu có mã định danh duy nhất và thống kê tập trung phục vụ điều
+  hành.
+\end{itemize}
+
+\hypertarget{hux1ea1n-chux1ebf-cuxf2n-tux1ed3n-tux1ea1i}{%
+\section{Hạn chế còn tồn
+tại}\label{hux1ea1n-chux1ebf-cuxf2n-tux1ed3n-tux1ea1i}}
+
+Dựa trên đánh giá trung thực ở Chương 6.2 và
+\url{test-results/defects.md}, hệ thống vẫn còn các hạn chế sau:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Lỗi bảo mật và logic thuộc Mục 4 chưa xử lý (\texttt{1/46} ca
+  nghiệm thu không đạt):} API \texttt{/api/gps-demo/*} chưa kiểm tra xác
+  thực quyền truy cập dẫn tới lộ tên/email khách hàng qua
+  \texttt{GET\ /api/gps-demo/users} (\texttt{NFR-02-GPS} /
+  \texttt{BUG-10}), \texttt{returnBike} còn tin cậy \texttt{returnedAt}
+  gửi từ client (\texttt{BUG-11}), và \texttt{getStations} vẫn tính
+  khoảng cách từ \texttt{(0,\ 0)} khi không truyền
+  \texttt{lat}/\texttt{lng} (\texttt{BUG-12}).
+\item
+  \textbf{Đơn giản hóa kiến trúc so với thiết kế lý tưởng Chương 4:}
+  Tầng xử lý nghiệp vụ và truy vấn SQL vẫn đặt tập trung trong
+  \texttt{server/app.js} thay vì tách 5 lớp Service/Repository độc lập,
+  và \texttt{rental\_deposits} gắn theo \texttt{rental\_id} thay vì
+  \texttt{request\_id}.
+\item
+  \textbf{Phạm vi kiểm thử chưa phủ hết giao diện và tải lớn:} Chưa chạy
+  bộ kiểm thử trình duyệt Playwright (\texttt{smoke:ui},
+  \texttt{smoke:uc} --- \texttt{NFR-08}), chưa đo hiệu năng định lượng
+  dưới tải lớn (\texttt{NFR-06}) và chưa triển khai lên máy chủ thực tế.
+\end{enumerate}
+
+\hypertarget{hux1b0ux1edbng-phuxe1t-triux1ec3n-chux1b0a-thux1ef1c-hiux1ec7n-1}{%
+\section{Hướng phát triển (Chưa thực
+hiện)}\label{hux1b0ux1edbng-phuxe1t-triux1ec3n-chux1b0a-thux1ef1c-hiux1ec7n-1}}
+
+Trong giai đoạn tiếp theo \emph{(các nội dung sau hiện đều chưa thực
+hiện)}, nhóm kiến nghị:
+
+\begin{itemize}
+\tightlist
+\item
+  Khắc phục triệt để 3 lỗi Mục 4 còn lại (\texttt{BUG-10},
+  \texttt{BUG-11}, \texttt{BUG-12}), trước hết là khóa quyền truy cập
+  \texttt{/api/gps-demo/*} và chuẩn hóa đồng hồ trả xe tại server.
+\item
+  Tái cấu trúc \texttt{server/app.js} thành các mô-đun
+  Service/Repository đúng với sơ đồ lớp Chương 4 khi hệ thống mở rộng.
+\item
+  Chạy đầy đủ kiểm thử trình duyệt Playwright, đo hiệu năng
+  \texttt{NFR-06} với dữ liệu lớn, triển khai container Docker lên môi
+  trường đám mây và cân nhắc bổ sung ứng dụng di động riêng hoặc thanh
+  toán trực tuyến trong tương lai.
+\end{itemize}

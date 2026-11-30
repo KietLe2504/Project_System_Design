@@ -1,0 +1,50 @@
+Chủ đề: Ecopark Bicycle Parking
+
+Thành phố xanh Ecopark hiện đã là điểm đến nghỉ dưỡng ven đô Hà Nội, muốn đề xuất
+một hệ thống quản lý thông tin (website responsive) thuê-trả xe đạp của du khách và
+cư dân, quản lý thông tin các bãi xe, các loại và số lượng xe khác nhau, hỗ trợ tìm
+bãi xe gần nhất và thuê-trả xe tự động hóa nghiệp vụ.
+
+Yêu cầu chi tiết được đồng bộ theo tài liệu phân tích thiết kế (Thành viên 1–3):
+
+- Có nhiều điểm tập kết xe (bãi xe), mỗi bãi có sức chứa và danh sách xe cụ thể với
+  mã xe duy nhất trên toàn hệ thống. Trạng thái vật lý của mỗi xe gồm: Sẵn sàng
+  (`available`), Đang thuê (`rented`), Cần sửa chữa (`broken`) và Ngừng sử dụng
+  (`retired`); khi có yêu cầu thuê đang chờ bàn giao còn hiệu lực, xe được hiển thị ở
+  trạng thái Đã đặt. Nhân viên và quản trị viên có thể tra cứu nhanh xe đang ở bãi
+  nào, tình trạng ra sao, đồng thời lưu nhật ký thay đổi trạng thái và vị trí xe.
+  Quản trị viên không được ngừng hoạt động bãi khi còn xe sẵn sàng hoặc yêu cầu chờ
+  bàn giao.
+
+- Hệ thống có 3 vai trò tác nhân chính: Khách hàng (cư dân Ecopark là thuộc tính hồ sơ
+  được xác minh của khách hàng), Nhân viên bãi xe (gán theo bãi bởi quản trị viên) và
+  Quản trị viên. Khách hàng đăng ký cần có họ tên, email (kèm xác minh), số điện
+  thoại, số CMND/CCCD, địa chỉ và mật khẩu; có thể đăng nhập bằng email hoặc số điện
+  thoại, đồng thời được xem và cập nhật các trường hồ sơ được phép (không sửa trường
+  định danh bị khóa).
+
+- Khách hàng tìm bãi theo khoảng cách, xem xe khả dụng và gửi yêu cầu thuê; mỗi khách
+  chỉ có tối đa 1 yêu cầu đang chờ hoặc 1 lượt thuê đang hoạt động, và yêu cầu giữ xe
+  có thời hạn 10 phút tính từ lúc tạo. Khách có thể hủy yêu cầu khi chưa bàn giao.
+
+- Nhân viên bãi xe kiểm tra yêu cầu tại bãi được phân công, đối chiếu CCCD bản gốc và
+  tiền đặt cọc 200.000 đ (cộng giấy tờ tùy thân) để bàn giao xe hoặc từ chối kèm lý do
+  (chuyển yêu cầu sang trạng thái Bị từ chối và giải phóng xe), cũng như hỗ trợ đổi xe
+  thay thế tại bãi trước khi bàn giao.
+
+- Khi trả xe, khách có thể trả tại bất kỳ bãi đang hoạt động nào còn đủ sức chứa; hệ
+  thống cập nhật vị trí và trạng thái xe (Sẵn sàng hoặc Cần sửa chữa). Nếu xe bị hư
+  hỏng khi trả, tiền đặt cọc được giữ ở trạng thái chờ rà soát (`review`) thay vì tự
+  động hoàn trả ngay.
+
+- Biểu phí thuê được cấu hình qua chính sách giá trong CSDL (`pricing_policies`), mặc
+  định: 50.000 đ/1 giờ, 70.000 đ/2 giờ, 100.000 đ/3 giờ; phụ thu trả muộn 30.000 đ
+  cho mỗi block 30 phút bắt đầu; có thể ghi nhận khoản phí phát sinh hư hỏng
+  (`other_charge`) nếu có. Cư dân Ecopark sau khi khai báo thẻ cư dân và được quản
+  trị viên xác minh (`verified`) sẽ được giảm 40% trên phí thuê cơ bản.
+
+- Khi hoàn tất trả xe, hệ thống hiển thị giá cuối cùng, xuất phiếu thuê/trả có mã
+  phiếu duy nhất (`ticket_no`), lưu lịch sử và phiếu trong tài khoản khách hàng, đồng
+  thời cung cấp thống kê theo ngày, tuần, tháng, theo bãi, theo xe và theo khoảng thời
+  gian (kèm số lượt trả muộn và tỷ lệ trả muộn). Quản trị viên có quyền tạo tài khoản
+  nhân viên, phân công bãi, khóa/mở khóa tài khoản và xét duyệt hồ sơ cư dân.

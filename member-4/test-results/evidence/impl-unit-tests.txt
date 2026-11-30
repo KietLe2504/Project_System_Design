@@ -1,0 +1,38 @@
+
+> ecopark-bicycle-parking@1.0.0 check
+> node --check public/app.js public/scene.js server/app.js server/db.js test/app.test.js scripts/ui-smoke.js scripts/uc-flow-smoke.js scripts/capture-uc001-screenshots.js
+
+(node:68439) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ registration validates duplicate email (384.46621ms)
+✔ registration validates name phone and identity inputs (367.92663ms)
+✔ legacy password hashes log in and are upgraded to PBKDF2 (394.573334ms)
+✔ new customers verify email before creating rental requests (425.044988ms)
+✔ password reset demo code updates login credentials (540.25064ms)
+✔ blocked identities cannot submit rental requests (462.592105ms)
+✔ rental request can start anywhere but handover requires current GPS inside station radius (455.11684ms)
+✔ pending resident card rents as visitor without resident discount (807.254363ms)
+✔ visitor profile never receives resident discount from a stale eligibility flag (1035.029153ms)
+✔ bike availability excludes held pending requests (936.856651ms)
+✔ station availability counts can be filtered by bike type (1152.875993ms)
+✔ customer can cancel pending request and release held bike (714.632505ms)
+✔ handover converts request to rental and marks bike rented (515.895072ms)
+✔ staff can exchange a pending request bike before handover (648.409173ms)
+✔ staff only sees and processes requests at assigned station (892.349316ms)
+✔ station capacity update rejects values below current bike count (828.626473ms)
+✔ return ticket requires customer confirmation inside return station radius (1123.651275ms)
+✔ return flow calculates resident discount, late fee, and moves bike (529.403693ms)
+✔ demo clock drives active rental countdown and default return penalties (685.759816ms)
+✔ gps demo position is shared between gd controls and customer search (478.438721ms)
+✔ reports aggregate completed rentals (857.338897ms)
+✔ seeds one staff demo account for each station (1090.352654ms)
+✔ supports concurrent customer and admin sessions independently (856.573274ms)
+✔ existing demo database is backfilled with complete operations accounts (545.753842ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16801.806032

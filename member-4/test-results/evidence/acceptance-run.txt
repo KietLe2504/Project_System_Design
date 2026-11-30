@@ -1,0 +1,73 @@
+(node:68550) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ TC001-01 [UC001/FR-01,FR-03] Dang ky khach hang hop le va xac minh email (443.491658ms)
+✔ TC001-02 [UC001/FR-03] Dang ky thieu truong, sai dinh dang va trung email/SDT/CCCD (363.098959ms)
+✔ TC002-01 [UC002/FR-01] Dang nhap tung vai tro va dang xuat vo hieu hoa phien (713.969707ms)
+✔ TC002-02 [UC002/FR-01] Tu choi sai mat khau va tai khoan bi khoa (510.050203ms)
+✔ TC003-01 [UC003/FR-02] Khach hang xem va cap nhat ho so ca nhan; chan sua truong bi khoa (456.03646ms)
+✔ TC004-01 [UC004/FR-24] Khach hang khai bao the cu dan deu vao trang thai pending cho quan tri vien xet (417.556718ms)
+✔ TC004-02 [UC004/FR-24] Khai bao ho so cu dan thieu so the bi tu choi (420.355287ms)
+✔ TC005-01 [UC005/FR-04] Danh sach bai hien thi dung so xe san sang (tru xe hong va xe dang giu) (321.674023ms)
+✔ TC005-02 [UC005/FR-05] Tim bai gan nguoi dung sap xep dung theo khoang cach (342.087921ms)
+✔ TC006-01 [UC006/FR-06] Tra cuu xe kha dung tai bai loai tru xe dang giu va xe hong (424.857526ms)
+✔ TC007-01 [UC006,UC007/FR-06,FR-07] Hai khach dat cung xe tuan tu: khach thu hai bi tu choi (517.57925ms)
+✔ TC007-02 [UC007/FR-07] Gui yeu cau thue hop le tao request pending_pickup va chua tao luot thue (767.087465ms)
+✔ TC007-03 [UC007/FR-07,NFR-03] Hai khach tranh chap dong thoi mot xe va gioi han 1 yeu cau/khach (793.158792ms)
+✔ TC007-05 [UC007/Q-04] Thoi han giu xe dung 10 phut theo dac ta Q-04 (744.881176ms)
+✔ TC008-01 [UC008/FR-08] Chu yeu cau huy yeu cau dang cho va giai phong xe; huy lap lai bi tu choi (659.359135ms)
+✔ TC008-02 [UC008/FR-08] Khach khac khong duoc huy yeu cau va khong huy duoc yeu cau da ban giao (753.88276ms)
+✔ TC010-01 [UC008,UC010/NFR-03] Huy va ban giao dong thoi chi mot thao tac thanh cong (695.277843ms)
+✔ TC010-02 [UC010/FR-09,FR-10] Nhan vien dung bai ban giao xe hop le (coc 200k + CCCD khop) (873.13769ms)
+✔ TC010-03a [UC010/FR-09,NFR-01] Tu choi ban giao khi nhan vien sai bai, sai CCCD hoac sai tien coc (823.919104ms)
+✔ TC010-03b [UC010/FR-09] Nhan vien tu choi ban giao kem ly do va giai phong xe (901.606929ms)
+✔ TC010-04 [UC010/FR-10,NFR-03] Hai nhan vien ban giao dong thoi mot yeu cau chi tao toi da 1 luot thue (811.414265ms)
+✔ TC010-05 [UC010/FR-09,FR-10] Nhan vien doi xe thay the truoc khi ban giao (489.539142ms)
+✔ TC011-01 [UC011/FR-11,FR-15] Tra xe cung bai dung han tao 1 phieu, xe ve available, coc returned (598.265118ms)
+✔ TC011-02a [UC011/FR-11,Q-09] Tra xe khac bai (bai 1 -> bai 3) cap nhat vi tri xe ve bai 3 (640.657879ms)
+✔ TC011-02b [UC011/Q-09] Tu choi tra xe vao bai khac da day suc chua (676.403257ms)
+✔ TC011-03 [UC011/FR-11,BR-08,BR-17] Tra xe hu hong chuyen xe sang broken, giu coc review va ghi nhan phi hu hong (698.515937ms)
+✔ TC011-04 [UC011/FR-11,FR-15,NFR-03] Chan tra xe khi chua xac nhan, da hoan tat, hoac tra dong thoi (628.763642ms)
+✔ TC012-01 [UC012/FR-12,NFR-09] Tinh phi dung cho cac goi 1h/2h/3h, cap ma ticket_no va doc tu pricing_policies (869.069066ms)
+✔ TC012-02 [UC012/FR-13] Tinh phu thu tra muon theo bien (TAM cho Q-07): +0m=0, +1m=30k, +30m=30k, +31m=60k (1139.432512ms)
+✔ TC012-03 [UC012/FR-14] Uu dai cu dan 40% khi duoc admin xac minh va khong giam khi pending (897.529467ms)
+✔ TC012-04 [UC012/FR-12] Tu choi tinh phi khi moc tra truoc moc giao (542.666625ms)
+✔ TC009-01 & TC009-02 [UC009/FR-15,FR-16,NFR-02] Khach chi xem duoc lich su va phieu cua chinh minh (691.721149ms)
+✔ TC013-01 & TC013-02 [UC013/FR-17,NFR-01] Nhan vien/Admin tra cuu xe theo pham vi; khach hang bi tu choi (745.745934ms)
+✔ TC014-01 [UC014/FR-18,Q-20] Cap nhat trang thai xe hop le (available/broken/retired) va luu nhat ky (428.253001ms)
+✔ TC014-02a [UC014/FR-18,BR-03] Chan nhan vien sai bai va chan doi trang thai xe dang thue (636.709783ms)
+✔ TC014-02b [UC014/BR-02] Tu choi chuyen thu cong available -> rented khi khong co luot thue (729.716776ms)
+✔ TC015-01 [UC015/FR-24] Quan tri vien duyet va tu choi ho so cu dan cho xet; chan duyet lai (813.520017ms)
+✔ TC016-01 [UC016/FR-19] Quan tri vien them bai moi va sua thong tin bai (552.208161ms)
+✔ TC016-02a [UC016/FR-19,NFR-01] Tu choi nhan vien sua bai va tu choi capacity nho hon so xe hien tai (484.085046ms)
+✔ TC016-02b [UC016/BR-16] Tu choi tam dung bai khi bai van con xe san sang/da dat (429.528164ms)
+✔ TC017-01 [UC017/FR-20] Quan tri vien cap tai khoan nhan vien va phan cong/doi bai (502.498859ms)
+✔ TC017-02 [UC017/FR-20,NFR-01] Khoa/mo tai khoan, chan khach/nhan vien va chan admin tu khoa minh (611.790838ms)
+✔ TC018-01 [UC018/FR-21] Thong ke theo ngay/tuan/thang va theo xe khop du lieu biet truoc (931.344906ms)
+✔ TC018-02 [UC018/FR-21] Tu choi khoang thoi gian thong ke nguoc/khong hop le (805.819533ms)
+✔ NFR-01 [NFR-01] Mat khau duoc luu dang bam PBKDF2, khong luu van ban thuan (721.687892ms)
+✖ NFR-02-GPS [NFR-02] API GPS demo khong duoc de lo danh sach email khach hang khi chua dang nhap (Ky vong fail) (704.607542ms)
+ℹ tests 46
+ℹ suites 0
+ℹ pass 45
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 29805.244297
+
+✖ failing tests:
+
+test at member-4/test-harness/acceptance.test.js:1499:1
+✖ NFR-02-GPS [NFR-02] API GPS demo khong duoc de lo danh sach email khach hang khi chua dang nhap (Ky vong fail) (704.607542ms)
+  AssertionError [ERR_ASSERTION]: /api/gps-demo/users tra HTTP 200 va de lo 2 ho so khach hang khi chua dang nhap
+      at TestContext.<anonymous> (/home/phamvanvuhoan/Documents/PTTKHT/Project_System_Design/member-4/test-harness/acceptance.test.js:1503:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

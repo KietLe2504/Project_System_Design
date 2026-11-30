@@ -1,0 +1,59 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+node_modules/
+
+# Test / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+coverage/
+playwright-report/
+test-results/
+
+# Local environment and secrets
+.env
+*.env
+temp/
+
+# Local app data
+data/*.sqlite
+data/*.sqlite-*
+data/*.db
+*.sqlite
+*.sqlite-*
+*.db
+
+# Archives and local editor state
+*.zip*
+.vscode/
+
+# LaTeX intermediate files
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.nav
+*.snm
+*.vrb
+*.bbl
+*.blg
+
+# draw.io local backup/temp files
+*.drawio.bkp
+*.drawio.dtmp

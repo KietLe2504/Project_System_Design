@@ -1,0 +1,27 @@
+=== npm install ===
+
+added 6 packages in 2s
+=== npm run reset-db ===
+
+> ecopark-bicycle-parking@1.0.0 reset-db
+> node server/reset-db.js
+
+Reset local database at /home/phamvanvuhoan/.gemini/antigravity/brain/bfb7be56-a5dd-4b1e-a840-b3a3540ebce6/scratch/m4-clean/data/ecopark.sqlite
+(node:68480) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+=== npm run check ===
+
+> ecopark-bicycle-parking@1.0.0 check
+> node --check public/app.js public/scene.js server/app.js server/db.js test/app.test.js scripts/ui-smoke.js scripts/uc-flow-smoke.js scripts/capture-uc001-screenshots.js
+
+=== Start server on PORT=4181 ===
+(node:68507) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Ecopark Bicycle Parking web app: http://127.0.0.1:4181
+=== GET /api/session ===
+{"user":null}
+HTTP 200
+=== GET /api/stations ===
+{"stations":[{"station_id":1,"station_name":"Green Bay Marina","address":"Bến thuyền Green Bay, Ecopark","latitude":20.953823,"longitude":105.932914,"capacity":28,"station_radius_meters":180,"station_status":"active","total_bikes":2,"available_bikes":2,"rented_bikes":0,"broken_bikes":0,"distance_km":11659.24},{"station_id":3,"station_name":"Swan Lake Plaza","address":"Quảng trường Hồ Thiên Nga, Ecopark","latitude":20.946341,"longitude":105.934224,"capacity":32,"station_radius_meters":180,"station_status":"active","total_bikes":3,"available_bikes":2,"rented_bikes":0,"broken_bikes":1
+=== GET / (HTML) ===
+HTTP 200 size=645

@@ -1,0 +1,31 @@
+{
+  "name": "ecopark-bicycle-parking",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GCP-ready fullstack platform for Ecopark Bicycle Parking requirements analysis.",
+  "scripts": {
+    "check": "node --check public/app.js public/scene.js server/app.js server/db.js test/app.test.js scripts/ui-smoke.js scripts/uc-flow-smoke.js scripts/capture-uc001-screenshots.js",
+    "ci": "npm run check && npm run test:coverage && npm run smoke:ui && npm run smoke:uc",
+    "diagrams:techstack": "node scripts/render-tech-stack-diagram.js",
+    "docker:build": "docker build -t ecopark-bicycle-parking .",
+    "dev": "node server/index.js",
+    "reset-db": "node server/reset-db.js",
+    "screenshots:uc001": "node scripts/capture-uc001-screenshots.js",
+    "smoke:uc": "node scripts/uc-flow-smoke.js",
+    "smoke:ui": "node scripts/ui-smoke.js",
+    "test": "node --test",
+    "test:coverage": "node --experimental-test-coverage --test --test-timeout=30000 test/app.test.js"
+  },
+  "dependencies": {
+    "gsap": "^3.15.0",
+    "leaflet": "^1.9.4",
+    "lucide-static": "^1.16.0",
+    "three": "^0.184.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.56.1"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}
